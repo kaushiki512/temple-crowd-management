@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0c0806;
+  --foreground: #faf6f0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-cormorant);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0c0806;
+    --foreground: #faf6f0;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.48;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
+@keyframes aura-drift {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: translate(2%, -1%) scale(1.06);
+  }
+}
+
+@keyframes gold-shimmer {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-aura-center {
+  animation: aura-breathe 10s ease-in-out infinite;
+}
+
+.animate-aura-side {
+  animation: aura-drift 14s ease-in-out infinite;
+}
+
+.animate-gold-shimmer {
+  animation: gold-shimmer 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aura-center,
+  .animate-aura-side,
+  .animate-gold-shimmer {
+    animation: none;
+    opacity: 0.35;
+  }
+}
