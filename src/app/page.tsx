@@ -293,6 +293,12 @@ export default function Home() {
               Book Darshan
             </Link>
             <Link
+              href="/admin"
+              className="transition duration-300 hover:text-amber-100"
+            >
+              Dashboard
+            </Link>
+            <Link
               href="/#temples"
               className="transition duration-300 hover:text-amber-100"
             >

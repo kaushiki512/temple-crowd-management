@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthNav } from "@/components/auth/auth-nav";
+import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -101,6 +102,20 @@ export function DarshanBookingForm() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [booked, setBooked] = useState(false);
   const [bookingId, setBookingId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [issuedPass, setIssuedPass] = useState<{
+    bookingId: string;
+    fullName: string;
+    email: string;
+    mobile: string;
+    temple: Temple;
+    date: string;
+    slot: string;
+    devotees: number;
+    liveEstimate: string;
+  } | null>(null);
 
   const liveEstimate = useMemo(() => {
     if (!temple) return BASE_WAIT_BY_TEMPLE.Somnath;
@@ -116,22 +131,96 @@ export function DarshanBookingForm() {
   function openConfirm(e: React.FormEvent) {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !mobile.trim() || !date) return;
+    setSubmitError(null);
     setShowConfirm(true);
   }
 
-  function confirmBooking() {
-    setBookingId(makeBookingId());
-    setBooked(true);
-    setShowConfirm(false);
+  async function confirmBooking() {
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const supabase = createClient();
+
+      const payload = {
+        full_name: fullName.trim(),
+        email: email.trim(),
+        mobile: mobile.trim(),
+        temple_name: temple,
+        booking_date: date,
+        time_slot: slot,
+        devotees,
+      };
+
+      const { data, error } = await supabase
+        .from("bookings")
+        .insert(payload)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      const newId =
+        typeof data?.id === "string" || typeof data?.id === "number"
+          ? `DAR-${String(data.id)}`
+          : makeBookingId();
+
+      const pass = {
+        bookingId: newId,
+        fullName: payload.full_name,
+        email: payload.email,
+        mobile: payload.mobile,
+        temple: payload.temple_name as Temple,
+        date: payload.booking_date,
+        slot: payload.time_slot,
+        devotees: payload.devotees,
+        liveEstimate,
+      };
+
+      setBookingId(newId);
+      setIssuedPass(pass);
+      setBooked(true);
+      setShowConfirm(false);
+
+      setToast("Booking confirmed. Your digital pass is ready.");
+      window.setTimeout(() => setToast(null), 3500);
+
+      // Reset form inputs for the next booking (pass stays visible).
+      setFullName("");
+      setEmail("");
+      setMobile("");
+      setTemple("Somnath");
+      setDate("");
+      setSlot(TIME_SLOTS[2]);
+      setDevotees(1);
+    } catch (e) {
+      const msg =
+        e && typeof e === "object" && "message" in e
+          ? String((e as { message?: unknown }).message)
+          : "Could not complete booking. Please try again.";
+      setSubmitError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function resetBooking() {
     setBooked(false);
     setBookingId("");
+    setIssuedPass(null);
   }
 
   return (
     <>
+      {toast ? (
+        <div className="fixed right-4 top-4 z-[60] w-[min(92vw,420px)]">
+          <div className="rounded-2xl border border-amber-500/20 bg-black/60 px-4 py-3 text-sm text-amber-100 shadow-[0_12px_50px_-18px_rgba(234,88,12,0.35)] backdrop-blur-xl">
+            <p className="font-semibold">Success</p>
+            <p className="mt-0.5 text-stone-300">{toast}</p>
+          </div>
+        </div>
+      ) : null}
+
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(234,88,12,0.18),transparent_55%),radial-gradient(ellipse_90%_60%_at_80%_40%,rgba(180,83,9,0.1),transparent_50%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,8,6,0.2)_0%,#0C0806_100%)]" />
@@ -168,6 +257,12 @@ export function DarshanBookingForm() {
           <nav className="hidden items-center gap-6 text-sm font-medium text-stone-400 md:flex">
             <Link href="/" className="transition duration-300 hover:text-amber-100">
               Home
+            </Link>
+            <Link
+              href="/admin"
+              className="transition duration-300 hover:text-amber-100"
+            >
+              Dashboard
             </Link>
             <Link
               href="/#temples"
@@ -375,7 +470,9 @@ export function DarshanBookingForm() {
                   className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(251,191,36,0.4),0_16px_48px_-10px_rgba(234,88,12,0.7)] transition duration-300 hover:shadow-[0_0_0_1px_rgba(254,243,199,0.55),0_20px_56px_-12px_rgba(251,146,60,0.85)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 sm:w-auto"
                 >
                   <span className="absolute inset-0 translate-x-[-100%] bg-gradient-to-r from-transparent via-white/20 to-transparent transition duration-700 group-hover:translate-x-[100%]" />
-                  <span className="relative">Review &amp; confirm</span>
+                  <span className="relative">
+                    {submitting ? "Submitting…" : "Review & confirm"}
+                  </span>
                 </button>
               </form>
             </div>
@@ -422,30 +519,38 @@ export function DarshanBookingForm() {
                       Booking confirmed
                     </p>
                     <p className="font-display mt-1 text-xl font-semibold text-stone-50">
-                      {temple}
+                      {issuedPass?.temple ?? temple}
                     </p>
                     <p className="mt-2 text-sm text-stone-400">
-                      {fullName.trim()}
+                      {issuedPass?.fullName ?? fullName.trim()}
                     </p>
                     <p className="mt-3 font-mono text-sm text-amber-200/90">
-                      {bookingId}
+                      {issuedPass?.bookingId ?? bookingId}
                     </p>
                     <dl className="mt-4 space-y-2 text-sm text-stone-400">
                       <div className="flex justify-between gap-4">
                         <dt>Date</dt>
-                        <dd className="text-right text-stone-200">{date}</dd>
+                        <dd className="text-right text-stone-200">
+                          {issuedPass?.date ?? date}
+                        </dd>
                       </div>
                       <div className="flex justify-between gap-4">
                         <dt>Slot</dt>
-                        <dd className="text-right text-stone-200">{slot}</dd>
+                        <dd className="text-right text-stone-200">
+                          {issuedPass?.slot ?? slot}
+                        </dd>
                       </div>
                       <div className="flex justify-between gap-4">
                         <dt>Devotees</dt>
-                        <dd className="text-right text-stone-200">{devotees}</dd>
+                        <dd className="text-right text-stone-200">
+                          {issuedPass?.devotees ?? devotees}
+                        </dd>
                       </div>
                       <div className="flex justify-between gap-4">
                         <dt>Est. wait</dt>
-                        <dd className="text-right text-amber-100">{liveEstimate}</dd>
+                        <dd className="text-right text-amber-100">
+                          {issuedPass?.liveEstimate ?? liveEstimate}
+                        </dd>
                       </div>
                     </dl>
                     <button
@@ -457,7 +562,7 @@ export function DarshanBookingForm() {
                     </button>
                   </div>
                   <div className="mx-auto w-full max-w-[200px] shrink-0 sm:mx-0">
-                    <PseudoQR seed={bookingId} />
+                    <PseudoQR seed={issuedPass?.bookingId ?? bookingId} />
                     <p className="mt-2 text-center text-[10px] uppercase tracking-widest text-stone-500">
                       Present at gate
                     </p>
@@ -528,18 +633,29 @@ export function DarshanBookingForm() {
               <button
                 type="button"
                 onClick={confirmBooking}
+                disabled={submitting}
                 className="relative inline-flex flex-1 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(251,191,36,0.35),0_12px_40px_-8px_rgba(234,88,12,0.65)] transition duration-300 hover:shadow-[0_0_0_1px_rgba(253,230,138,0.45),0_16px_48px_-8px_rgba(251,146,60,0.75)]"
               >
-                Confirm booking
+                {submitting ? "Booking…" : "Confirm booking"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
+                disabled={submitting}
                 className="flex-1 rounded-xl border border-amber-500/25 bg-black/25 px-4 py-3 text-sm font-semibold text-amber-50 transition duration-300 hover:border-amber-400/45 hover:bg-amber-950/25"
               >
                 Edit details
               </button>
             </div>
+
+            {submitError ? (
+              <p
+                className="mt-4 rounded-xl border border-red-500/30 bg-red-950/40 px-4 py-3 text-sm text-red-100"
+                role="alert"
+              >
+                {submitError}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
