@@ -1,3 +1,4 @@
+import { TempleMap } from "@/components/maps/temple-map";
 import { AuthNav } from "@/components/auth/auth-nav";
 import Link from "next/link";
 
@@ -803,6 +804,9 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      <div className="mx-auto max-w-7xl px-4 py-12">
+  <TempleMap />
+</div>
     </main>
   );
 }

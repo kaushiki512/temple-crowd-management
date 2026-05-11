@@ -1,9 +1,10 @@
 "use client";
-
+import QRCode from "react-qr-code";
 import { AuthNav } from "@/components/auth/auth-nav";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+
 
 const TEMPLES = ["Somnath", "Dwarka", "Ambaji", "Pavagadh"] as const;
 type Temple = (typeof TEMPLES)[number];
@@ -553,6 +554,63 @@ export function DarshanBookingForm() {
                         </dd>
                       </div>
                     </dl>
+                    <div className="mt-6 rounded-2xl border border-orange-500/20 bg-orange-950/20 p-5">
+  <h3 className="text-lg font-bold text-orange-300">
+    Smart Queue System
+  </h3>
+
+  <div className="mt-4 space-y-3 text-sm">
+    <div className="flex justify-between">
+      <span className="text-stone-400">
+        🎫 Virtual Token
+      </span>
+
+      <span className="font-bold text-orange-200">
+        #A{Math.floor(Math.random() * 900 + 100)}
+      </span>
+    </div>
+
+    <div className="flex justify-between">
+      <span className="text-stone-400">
+        👥 People Ahead
+      </span>
+
+      <span className="font-bold text-orange-200">
+        {Math.floor(Math.random() * 60) + 20}
+      </span>
+    </div>
+
+    <div className="flex justify-between">
+      <span className="text-stone-400">
+        ⏱ Average Time Per Person
+      </span>
+
+      <span className="font-bold text-orange-200">
+        2 min
+      </span>
+    </div>
+
+    <div className="flex justify-between border-t border-orange-500/10 pt-3">
+      <span className="text-stone-300">
+        Estimated Wait Time
+      </span>
+
+      <span className="font-bold text-orange-300">
+        {Math.floor(Math.random() * 120) + 40} min
+      </span>
+    </div>
+
+    <div className="mt-4 rounded-xl border border-orange-400/20 bg-orange-500/10 p-4 text-center">
+      <p className="text-sm text-orange-100">
+        Your Estimated Darshan Time
+      </p>
+
+      <p className="mt-2 text-2xl font-bold text-orange-300">
+        1 hr 40 min
+      </p>
+    </div>
+  </div>
+</div>
                     <button
                       type="button"
                       onClick={resetBooking}
@@ -562,7 +620,12 @@ export function DarshanBookingForm() {
                     </button>
                   </div>
                   <div className="mx-auto w-full max-w-[200px] shrink-0 sm:mx-0">
-                    <PseudoQR seed={issuedPass?.bookingId ?? bookingId} />
+                  <div className="rounded-xl bg-white p-3">
+  <QRCode
+    value={issuedPass?.bookingId ?? bookingId}
+    size={160}
+  />
+</div>
                     <p className="mt-2 text-center text-[10px] uppercase tracking-widest text-stone-500">
                       Present at gate
                     </p>
